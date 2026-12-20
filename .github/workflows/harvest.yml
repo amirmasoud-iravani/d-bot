@@ -1,0 +1,43 @@
+name: Dana Robot Harvester
+
+on:
+  # Lets you press a button to run it anytime
+  workflow_dispatch:
+  # Alarm clock: wakes up every Monday at 06:00 UTC
+  schedule:
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: write
+
+jobs:
+  harvest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open my backpack
+        uses: actions/checkout@v7
+
+      - name: Get Python ready
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install the tiny helper tool (requests)
+        run: pip install requests
+
+      - name: Send the robot to search all 5 free libraries
+        run: python harvest.py
+
+      - name: Save the notebook if new items were found
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -f dana_candidates.csv ]; then
+            git add dana_candidates.csv
+            if git diff --staged --quiet; then
+              echo "Nothing new today!"
+            else
+              git commit -m "chore: update Dana metadata notebook"
+              git push
+            fi
+          fi
